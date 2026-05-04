@@ -1,27 +1,42 @@
-# virtual env
+# ==============================
+# Python
+# ==============================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
 venv/
 env/
 
-# python
-__pycache__/
-*.pyc
-
-# environment
-.env
-
-# autopush system
-.autopush.lock
-
-# data & models
-data/
+# ==============================
+# Models & Data (IMPORTANT)
+# ==============================
 *.pt
 *.pth
+*.onnx
 *.h5
 *.ckpt
+data/
+datasets/
 
-# notebooks
+# ==============================
+# Node / Frontend
+# ==============================
+node_modules/
+
+# ==============================
+# Notebooks
+# ==============================
 .ipynb_checkpoints/
 
-# OS
+# ==============================
+# System Files
+# ==============================
 .DS_Store
 Thumbs.db
+
+# ==============================
+# Project-specific
+# ==============================
+.autopush.lock
