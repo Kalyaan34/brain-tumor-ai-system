@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+numpy<2
+pillow
+opencv-python
+onnxruntime
+tritonclient[http]
+python-multipart
+pydantic
+requests
+reportlab
+
+torch==2.2.2
+torchvision==0.17.2

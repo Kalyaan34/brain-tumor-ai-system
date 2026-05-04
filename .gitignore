@@ -1,0 +1,27 @@
+# virtual env
+venv/
+env/
+
+# python
+__pycache__/
+*.pyc
+
+# environment
+.env
+
+# autopush system
+.autopush.lock
+
+# data & models
+data/
+*.pt
+*.pth
+*.h5
+*.ckpt
+
+# notebooks
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
