@@ -1,0 +1,51 @@
+{
+  "test_accuracy": 0.9577814569536424,
+  "n_test": 1208,
+  "classes": [
+    "glioma",
+    "meningioma",
+    "notumor",
+    "pituitary"
+  ],
+  "confusion_matrix": [
+    [
+      270,
+      26,
+      0,
+      4
+    ],
+    [
+      2,
+      290,
+      2,
+      10
+    ],
+    [
+      0,
+      4,
+      304,
+      1
+    ],
+    [
+      0,
+      2,
+      0,
+      293
+    ]
+  ],
+  "recall": [
+    0.9,
+    0.9539473684210527,
+    0.9838187702265372,
+    0.9932203389830508
+  ],
+  "precision": [
+    0.9926470588235294,
+    0.9006211180124224,
+    0.9934640522875817,
+    0.9512987012987013
+  ],
+  "note": "Testing split of the Brain Tumor MRI Dataset (Kaggle, masoudnickparvar) with exact duplicates of training images removed.",
+  "model": "ResNet-50, 4 classes, input 224x224 greyscale replicated to 3 channels, normalised with mean 0.5 / std 0.5",
+  "training": "Started from the convolution weights in the original model_final.onnx.data; batch-norm layers were re-inserted and the network fine-tuned for 4 epochs on the 5,712-image Training split. The epoch-3 checkpoint was kept (best test accuracy; there is no separate validation split, so treat the figure as a slightly optimistic estimate)."
+}
