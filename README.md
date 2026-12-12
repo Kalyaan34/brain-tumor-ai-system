@@ -6,6 +6,33 @@ Upload a single brain MRI slice and get an AI screening result for **glioma, men
 
 **Live demo:** _see "Deployment" below — add your Vercel URL here after deploying._
 
+## Screenshots
+
+**Scan result** — a meningioma test scan with the Grad-CAM heatmap, class probabilities and explanation.
+
+![Scan result with Grad-CAM heatmap](docs/screenshots/scan-result.jpg)
+
+**Model output for each class** — real predictions on held-out test scans from the four classes.
+
+![Scans and Grad-CAM heatmaps for glioma, meningioma, pituitary tumour and no tumour](docs/screenshots/heatmaps-by-class.jpg)
+
+On the glioma and meningioma scans the heatmap sits on the lesion. On the pituitary scan the prediction is correct, but the heatmap points mostly at other regions, so it should not be read as the tumour location.
+
+<table>
+  <tr>
+    <td width="62%"><b>PDF report</b><br><img src="docs/screenshots/pdf-report.jpg" alt="One-page PDF report"></td>
+    <td width="38%"><b>Mobile</b><br><img src="docs/screenshots/mobile.jpg" alt="Landing page on a phone"></td>
+  </tr>
+</table>
+
+**Landing page**
+
+![Landing page](docs/screenshots/landing-page.jpg)
+
+**Scan history**
+
+![Scan history with PDF download and delete](docs/screenshots/history.jpg)
+
 ## Model performance
 
 ResNet-50 classifier, evaluated on the held-out **Testing** split of the public [Brain Tumor MRI Dataset](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset). Test images that are byte-for-byte copies of training images were removed first, so the score is not inflated by leakage.
@@ -71,6 +98,7 @@ frontend/
   src/pages/       Welcome, Auth, Dashboard (new scan + history)
   src/components/  scan viewer, probability bars
 samples/           one test scan per class for trying the app
+docs/screenshots/  images used in this README
 docker-compose.yml MongoDB + API + website
 render.yaml        Render blueprint for the API
 ```
@@ -141,7 +169,7 @@ Render's free plan sleeps after 15 minutes without traffic; the first request af
 
 - Works on single 2D slices, not full 3D studies, and only knows the four classes above.
 - Trained and tested on one public dataset; accuracy on other scanners and protocols is unknown.
-- The heatmap shows which regions influenced the prediction, not the tumour boundary.
+- The heatmap shows which regions influenced the prediction, not the tumour boundary. For some scans (for example the pituitary sample above) it highlights areas away from the lesion even when the class is right.
 
 ## Dataset
 
