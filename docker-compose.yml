@@ -1,28 +1,40 @@
-version: "3.9"
-
 services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   backend:
     build: ./backend
-    container_name: backend
+    restart: unless-stopped
+    environment:
+      MONGODB_URL: mongodb://mongo:27017
+      DATABASE_NAME: brain_tumor_ai
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-please}
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173
     ports:
       - "8005:8005"
-
-  triton:
-    image: nvcr.io/nvidia/tritonserver:23.10-py3
-    container_name: triton
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./triton_models:/models
-    command: >
-      tritonserver --model-repository=/models
-
+    depends_on:
+      mongo:
+        condition: service_healthy
 
   frontend:
-    build: ./frontend
-    container_name: frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8005
+    restart: unless-stopped
     ports:
       - "3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

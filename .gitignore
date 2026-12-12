@@ -1,42 +1,39 @@
-# ==============================
 # Python
-# ==============================
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.env
+*.py[cod]
+.pytest_cache/
+.venv/
 venv/
 env/
 
-# ==============================
-# Models & Data (IMPORTANT)
-# ==============================
+# Secrets - never commit real environment files
+.env
+.env.*
+!.env.example
+
+# Model weights: only the shipped inference model is tracked
 *.pt
 *.pth
-*.onnx
-*.h5
 *.ckpt
+*.h5
+*.onnx
+*.onnx.data
+!backend/models/brain_tumor_resnet50.onnx
+
+# Datasets and generated files
 data/
 datasets/
+outputs/
 
-# ==============================
-# Node / Frontend
-# ==============================
+# Node / frontend
 node_modules/
+dist/
 
-# ==============================
 # Notebooks
-# ==============================
 .ipynb_checkpoints/
 
-# ==============================
-# System Files
-# ==============================
+# Editors and OS
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
-
-# ==============================
-# Project-specific
-# ==============================
-.autopush.lock
