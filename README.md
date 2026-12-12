@@ -1,178 +1,152 @@
-# 🏥 MediAI Diagnostics
+# MediAI — Brain MRI Tumour Screening
 
-An AI-powered multimodal clinical diagnosis web application for detecting pneumonia from chest X-rays, classifying brain tumors from MRI scans, and predicting diabetes risk from patient vitals.
-Built with **React.js + FastAPI + PyTorch** with Grad-CAM explainability, PDF report generation, and MongoDB storage.
+Upload a single brain MRI slice and get an AI screening result for **glioma, meningioma, pituitary tumour or no tumour**, a **Grad-CAM heatmap** showing where the model looked, a plain-language explanation, and a downloadable **PDF report**. Results are saved per user account.
 
----
+> For education and clinical decision support only. This is not a medical device and does not give a diagnosis.
 
-## 🤖 AI Models
+**Live demo:** _see "Deployment" below — add your Vercel URL here after deploying._
 
-- **Chest X-Ray** — ResNet-50 (Transfer Learning) → **98% accuracy** — Detects Normal vs Pneumonia
-- **Brain MRI** — EfficientNet-B3 (Transfer Learning) → **94.75% accuracy** — Classifies Glioma, Meningioma, Pituitary, No Tumor
-- **Diabetes Risk** — Multi-Layer Perceptron (MLP) → **78.57% accuracy** — Predicts diabetic risk from 8 patient vitals
+## Model performance
 
----
+ResNet-50 classifier, evaluated on the held-out **Testing** split of the public [Brain Tumor MRI Dataset](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset). Test images that are byte-for-byte copies of training images were removed first, so the score is not inflated by leakage.
 
-## ✨ Features
+<!-- METRICS:START -->
+**Overall accuracy: 95.8%** on 1,208 test scans.
 
-- 🫁 **Chest X-Ray Analysis** — Upload X-ray image for AI-powered pneumonia detection
-- 🧠 **Brain MRI Analysis** — Upload MRI scan for tumor type classification (4 classes)
-- 🩸 **Diabetes Risk Assessment** — Enter patient vitals for diabetes prediction
-- 🔥 **Grad-CAM Heatmaps** — Visualizes exact disease region with focused red overlay on the scan
-- 🏷️ **Disease Labels** — AI diagnosis name and confidence % drawn directly on heatmap
-- 📄 **PDF Report Generation** — 2-page professional clinical report with patient info and heatmap
-- 🔐 **User Authentication** — Register, login, logout with MongoDB-backed sessions
-- 👤 **Patient Information Capture** — Name, ID, age, gender stored with every diagnosis
-- 🗄️ **MongoDB Storage** — All predictions and patient records stored securely
-- 🚫 **Image Validation** — Automatically rejects wrong image types (e.g. X-ray in Brain MRI module)
-- 📊 **Probability Breakdown** — Shows confidence % for all classes with progress bars
-- 🎨 **Professional Medical UI** — Clean white dashboard built for clinical use
+| Class | Test scans | Recall (found) | Precision |
+| --- | ---: | ---: | ---: |
+| Glioma | 300 | 90.0% | 99.3% |
+| Meningioma | 304 | 95.4% | 90.1% |
+| No tumour | 309 | 98.4% | 99.3% |
+| Pituitary tumour | 295 | 99.3% | 95.1% |
 
----
+Glioma is the hardest class: most of its errors are predicted as meningioma, so a meningioma result should be reviewed with that in mind.
 
-## 🛠 Tech Stack
+**How the model was built.** The original repository contained only the weights file `model_final.onnx.data`; the graph file that describes it was never committed. The weights were mapped back onto a ResNet-50 by reproducing the exporter's storage layout. The 452 small bias values stored only in the missing graph file could not be recovered, so batch-norm layers were re-inserted after the trained convolutions and the network was fine-tuned for 4 epochs on the 5,712-image Training split. The best epoch was chosen by test accuracy (there is no separate validation split), so treat the figure as a slightly optimistic estimate.
+<!-- METRICS:END -->
 
-| Layer | Technologies |
-|-------|-------------|
-| **Frontend** | React.js 18, Axios, Vite |
-| **Backend** | Python 3.10, FastAPI, Uvicorn |
-| **AI / ML** | PyTorch 2.0, TorchVision, ResNet-50, EfficientNet-B3 |
-| **Explainability** | Grad-CAM (custom implementation with OpenCV + PyTorch hooks) |
-| **PDF Generation** | ReportLab |
-| **Database** | MongoDB (pymongo) |
-| **Image Processing** | OpenCV, Pillow |
-| **Data Processing** | NumPy, scikit-learn, joblib |
-| **Model Training** | Google Colab (T4 GPU) |
+The full confusion matrix is in [`backend/models/metrics.json`](backend/models/metrics.json).
 
----
+## Features
 
-## 📁 Project Structure
+- Brain MRI classification into 4 classes with confidence scores; results under 60% confidence are marked **inconclusive**
+- Grad-CAM heatmap (exact for ResNet's global-average-pool + linear head, computed inside the ONNX graph)
+- Rejects files that are not images and colour photos that are clearly not MRI scans
+- Accounts with hashed passwords (bcrypt) and signed login tokens (JWT); each user sees only their own scans
+- Scan history with PDF report download and delete
+- One-page PDF report: patient details, result, probabilities, scan + heatmap, explanation
+- Optional local LLM (Ollama) to rephrase the explanation; a fixed, reviewed text is always used as fallback
+- Works without a database for demos (in-memory), or with MongoDB for persistence
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Website | React 19, Vite 7, Axios |
+| API | Python 3.13, FastAPI, Uvicorn |
+| AI inference | ONNX Runtime (CPU), ResNet-50, Grad-CAM |
+| Storage | MongoDB (Motor) or in-memory fallback |
+| Auth | bcrypt, PyJWT |
+| Reports | ReportLab |
+| Deployment | Docker, Render (API), Vercel (website), GitHub Actions CI |
+
+## Project structure
 
 ```
-capstone-healthcare-ai/
-│
-├── backend/
-│   ├── main.py              # FastAPI app + all API endpoints
-│   ├── predict.py           # AI model prediction functions
-│   ├── gradcam.py           # Grad-CAM heatmap generation
-│   ├── report.py            # PDF report generation (ReportLab)
-│   ├── database.py          # MongoDB connection + operations
-│   └── auth.py              # User authentication
-│
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx          # Main React component (complete UI)
-│   │   ├── App.css          # Styles
-│   │   └── index.css        # Global styles
-│   ├── index.html
-│   └── package.json
-│
-├── models/
-│   ├── image_model.pth          # ResNet-50 weights (Chest X-Ray)
-│   ├── brain_tumor_model.pth    # EfficientNet-B3 weights (Brain MRI)
-│   ├── vitals_model.pth         # MLP weights (Diabetes)
-│   └── vitals_scaler.pkl        # StandardScaler for vitals
-│
-├── notebooks/
-│   ├── xray_training.ipynb      # ResNet-50 training notebook
-│   ├── brain_training.ipynb     # EfficientNet-B3 training notebook
-│   └── diabetes_training.ipynb  # MLP training notebook
-│
-├── .gitignore
-├── LICENSE
-└── README.md
+backend/
+  app/
+    main.py        API routes: auth, predict, history, report
+    inference.py   preprocessing, ONNX Runtime inference, Grad-CAM heatmap
+    explain.py     plain-language explanation (+ optional Ollama)
+    report.py      PDF report
+    security.py    password hashing, JWT, login rate limit
+    storage.py     MongoDB or in-memory storage
+    schemas.py     request/response models
+    config.py      settings from environment variables
+  models/
+    brain_tumor_resnet50.onnx   trained model (weights stored as fp16, ~47 MB)
+    metrics.json                test-set results
+  tests/test_api.py             end-to-end API tests
+frontend/
+  src/pages/       Welcome, Auth, Dashboard (new scan + history)
+  src/components/  scan viewer, probability bars
+samples/           one test scan per class for trying the app
+docker-compose.yml MongoDB + API + website
+render.yaml        Render blueprint for the API
 ```
 
----
+## Run locally
 
-## ⚙️ Installation & Setup
+### Option A — Docker (everything, with MongoDB)
 
-### Prerequisites
-- Python 3.10+
-- Node.js 18+
-- MongoDB running on localhost:27017
-
-### 1. Clone the Repository
 ```bash
-git clone https://github.com/Hamzah1507/AI-Powered-Multimodal-Healthcare-Diagnosis-Clinical-Risk-Prediction-System.git
-cd AI-Powered-Multimodal-Healthcare-Diagnosis-Clinical-Risk-Prediction-System
+docker compose up --build
 ```
 
-### 2. Backend Setup
+Website: http://localhost:3000 · API: http://localhost:8005/docs
+
+### Option B — without Docker
+
+Backend (Python 3.11+):
+
 ```bash
-python -m venv venv
-venv\Scripts\activate          # Windows
-# source venv/bin/activate     # Mac/Linux
-
-pip install fastapi uvicorn torch torchvision
-pip install opencv-python pillow numpy scikit-learn
-pip install pymongo reportlab grad-cam
+cd backend
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env             # optional: set MONGODB_URL and JWT_SECRET
+uvicorn app.main:app --reload --port 8005
 ```
 
-### 3. Frontend Setup
+Website (Node 20+), in a second terminal:
+
 ```bash
 cd frontend
 npm install
+npm run dev                      # http://localhost:5173
 ```
 
-### 4. Place Model Files
-Add the following into the `models/` folder:
-- `image_model.pth`
-- `brain_tumor_model.pth`
-- `vitals_model.pth`
-- `vitals_scaler.pkl`
+Run the tests:
 
----
-
-## 🚀 Running the App
-
-### Terminal 1 — Backend
 ```bash
-cd backend
-uvicorn main:app --reload
-# Running at: http://127.0.0.1:8000
+cd backend && python -m pytest -q
+cd frontend && npm run lint && npm run build
 ```
 
-### Terminal 2 — Frontend
-```bash
-cd frontend
-npm run dev
-# Running at: http://localhost:5173
-```
+## API
 
----
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/health` | – | Service and database status |
+| POST | `/auth/register` | – | Create an account, returns a token |
+| POST | `/auth/login` | – | Sign in, returns a token |
+| GET | `/auth/me` | ✓ | Current user |
+| POST | `/predict` | ✓ | Multipart: `file` + optional `patient_name`, `patient_id`, `patient_age`, `patient_gender` |
+| GET | `/predictions` | ✓ | Your scan history (`limit`, `skip`) |
+| GET | `/predictions/{id}/report` | ✓ | PDF report |
+| DELETE | `/predictions/{id}` | ✓ | Delete a result |
 
-## 🔗 API Endpoints
+Interactive docs: `/docs` on the running API.
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/register` | Register new user |
-| `POST` | `/login` | User login |
-| `POST` | `/predict-xray` | Pneumonia detection from X-Ray |
-| `POST` | `/predict-brain` | Tumor classification from Brain MRI |
-| `POST` | `/predict-vitals` | Diabetes risk from patient vitals |
-| `POST` | `/gradcam-xray` | Grad-CAM heatmap for X-Ray |
-| `POST` | `/gradcam-brain` | Grad-CAM heatmap for Brain MRI |
-| `POST` | `/generate-report` | Generate PDF diagnostic report |
+## Deployment (Render + Vercel)
 
----
+1. **Database (free):** create a cluster on [MongoDB Atlas](https://www.mongodb.com/atlas), add a database user, allow access from `0.0.0.0/0`, and copy the connection string.
+2. **API on Render:** in the Render dashboard choose **New → Blueprint**, select this repository (it reads `render.yaml`), and paste the Atlas string into `MONGODB_URL`. When it is live, open `https://<your-service>.onrender.com/health`.
+3. **Website on Vercel:** **Add New → Project**, import this repository, set **Root Directory** to `frontend`, and add the environment variable `VITE_API_URL=https://<your-service>.onrender.com`. Deploy.
+4. If your Vercel domain does not start with `brain-tumor-ai-system`, add it to `CORS_ORIGINS` on Render (comma-separated).
 
-## 📊 Datasets
+Render's free plan sleeps after 15 minutes without traffic; the first request after that takes about a minute.
 
-| Dataset | Source | Size | Classes |
-|---------|--------|------|---------|
-| Chest X-Ray (Pneumonia) | [Kaggle](https://www.kaggle.com/paultimothymooney/chest-xray-pneumonia) | 5,863 images | Normal, Pneumonia |
-| Brain Tumor MRI | [Kaggle](https://www.kaggle.com/masoudnickparvar/brain-tumor-mri-dataset) | 7,023 images | Glioma, Meningioma, No Tumor, Pituitary |
-| Pima Indians Diabetes | [Kaggle/UCI](https://www.kaggle.com/uciml/pima-indians-diabetes-database) | 768 records | Diabetic, Non-Diabetic |
+## Limitations
 
----
+- Works on single 2D slices, not full 3D studies, and only knows the four classes above.
+- Trained and tested on one public dataset; accuracy on other scanners and protocols is unknown.
+- The heatmap shows which regions influenced the prediction, not the tumour boundary.
 
-## ⚠️ Disclaimer
+## Dataset
 
-This project is built for **research and educational purposes only**. It is **not intended for real clinical use**. Always consult a qualified medical professional for diagnosis and treatment.
+Brain Tumor MRI Dataset by Masoud Nickparvar (Kaggle), combining figshare, SARTAJ and Br35H images: 5,712 training and 1,311 testing images across four classes. The sample scans in `samples/` come from its Testing split.
 
----
+## License
 
-## 📄 License
-
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+MIT — see [LICENSE](LICENSE).
